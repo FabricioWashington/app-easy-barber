@@ -4,7 +4,8 @@ import {
   RefreshControl, ActivityIndicator, StatusBar,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, DrawerActions } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { DrawerContext } from '../navigation/AppNavigator';
 import { useAuth } from '../hooks/useAuth';
 import { useAgenda } from '../hooks/useAgenda';
 import { useSubscription } from '../hooks/useSubscription';
@@ -39,6 +40,7 @@ export default function AgendaScreen() {
   const { agendamentos, loading, selectedDate, refresh, changeDate } = useAgenda();
   const { subscription } = useSubscription();
   const navigation = useNavigation();
+  const { openDrawer } = React.useContext(DrawerContext);
   const [horarios, setHorarios] = useState([]);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function AgendaScreen() {
           <Text style={styles.headerTitle}>Agenda</Text>
           <TouchableOpacity
             style={styles.menuBtn}
-            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+            onPress={openDrawer}
           >
             <Ionicons name="menu-outline" size={26} color={colors.primary} />
           </TouchableOpacity>

@@ -1,13 +1,12 @@
-import React from 'react';
+import React, { useRef, useState, useCallback } from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createDrawerNavigator } from '@react-navigation/drawer';
 import {
   View, Text, TouchableOpacity, StyleSheet, Linking, Platform,
+  Animated, Modal, Pressable, Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
 
 import { useAuth } from '../hooks/useAuth';
 import { useSubscription } from '../hooks/useSubscription';
@@ -25,7 +24,9 @@ import PlaceholderScreen from '../screens/PlaceholderScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
-const Drawer = createDrawerNavigator();
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const DRAWER_WIDTH = SCREEN_WIDTH * 0.75;
 
 const navTheme = {
   ...DefaultTheme,
@@ -40,7 +41,7 @@ const navTheme = {
 
 const DRAWER_ITEMS = [
   { label: 'Meu link', screen: 'MeuLink', titulo: 'Meu Link' },
-  { label: 'Clientes', screen: 'ClientesDrawer' },
+  { label: 'Clientes', screen: 'ClientesTab' },
   { label: 'Cancelados', screen: 'Cancelados', titulo: 'Cancelados' },
   { label: 'Minhas recorrências', screen: 'Recorrencias', titulo: 'Minhas Recorrências' },
   { label: 'Faturamento', screen: 'Faturamento', titulo: 'Faturamento' },
@@ -53,88 +54,78 @@ const DRAWER_ACTIONS = [
     label: 'Avaliar app',
     action: () => Linking.openURL(
       Platform.OS === 'ios'
-        ? 'https://apps.apple.com/app/idXXXXXXXXX'
+        ? 'https://apps.apple.com/app/id6745417523'
         : 'https://play.google.com/store/apps/details?id=com.inbarber'
     ),
   },
   { label: 'Configurações', screen: 'Configuracoes' },
 ];
 
-function CustomDrawerContent() {
-  const navigation = useNavigation();
+export const DrawerContext = React.createContext({ openDrawer: () => {} });
 
-  function navTo(screen, titulo) {
-    navigation.closeDrawer();
-    if (screen === 'ClientesDrawer') {
-      navigation.navigate('App', { screen: 'Clientes' });
+function SideDrawer({ visible, onClose, onNavigate }) {
+  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const overlayOpacity = useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(translateX, { toValue: 0, useNativeDriver: true, bounciness: 0 }),
+        Animated.timing(overlayOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+      ]).start();
     } else {
-      navigation.navigate(screen, titulo ? { titulo } : undefined);
+      Animated.parallel([
+        Animated.timing(translateX, { toValue: -DRAWER_WIDTH, duration: 220, useNativeDriver: true }),
+        Animated.timing(overlayOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+      ]).start();
     }
+  }, [visible]);
+
+  function handleNav(screen, titulo) {
+    onClose();
+    onNavigate(screen, titulo);
   }
 
   return (
-    <View style={drawerStyles.container}>
-      <Text style={drawerStyles.logo}>INBARBER</Text>
-      <View style={drawerStyles.separator} />
-      {DRAWER_ITEMS.map((item) => (
-        <TouchableOpacity
-          key={item.label}
-          style={drawerStyles.item}
-          onPress={() => navTo(item.screen, item.titulo)}
-        >
-          <Text style={drawerStyles.itemText}>{item.label}</Text>
-        </TouchableOpacity>
-      ))}
-      <View style={drawerStyles.separator} />
-      {DRAWER_ACTIONS.map((item) => (
-        <TouchableOpacity
-          key={item.label}
-          style={drawerStyles.item}
-          onPress={() => {
-            if (item.action) {
-              navigation.closeDrawer();
-              item.action();
-            } else {
-              navTo(item.screen, item.titulo);
-            }
-          }}
-        >
-          <Text style={drawerStyles.itemText}>{item.label}</Text>
-        </TouchableOpacity>
-      ))}
-    </View>
+    <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
+      <View style={styles.drawerRoot}>
+        <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        </Animated.View>
+        <Animated.View style={[styles.drawer, { transform: [{ translateX }] }]}>
+          <Text style={styles.drawerLogo}>INBARBER</Text>
+          <View style={styles.drawerSep} />
+          {DRAWER_ITEMS.map((item) => (
+            <TouchableOpacity
+              key={item.label}
+              style={styles.drawerItem}
+              onPress={() => handleNav(item.screen, item.titulo)}
+            >
+              <Text style={styles.drawerItemText}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+          <View style={styles.drawerSep} />
+          {DRAWER_ACTIONS.map((item) => (
+            <TouchableOpacity
+              key={item.label}
+              style={styles.drawerItem}
+              onPress={() => {
+                if (item.action) {
+                  onClose();
+                  item.action();
+                } else {
+                  handleNav(item.screen, item.titulo);
+                }
+              }}
+            >
+              <Text style={styles.drawerItemText}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
-
-const drawerStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    paddingTop: 64,
-    paddingHorizontal: 32,
-  },
-  logo: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.primary,
-    letterSpacing: 4,
-    marginBottom: 32,
-    textAlign: 'center',
-  },
-  separator: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 16,
-  },
-  item: {
-    paddingVertical: 14,
-  },
-  itemText: {
-    fontSize: 16,
-    color: colors.text,
-    fontWeight: '400',
-  },
-});
 
 function AppTabs() {
   return (
@@ -182,7 +173,7 @@ function AppTabs() {
         }}
       />
       <Tab.Screen
-        name="Clientes"
+        name="ClientesTab"
         component={ClientesScreen}
         options={{
           tabBarIcon: ({ focused }) => (
@@ -198,40 +189,46 @@ function AppTabs() {
   );
 }
 
-function AppDrawer() {
-  return (
-    <Drawer.Navigator
-      drawerContent={() => <CustomDrawerContent />}
-      screenOptions={{
-        headerShown: false,
-        drawerType: 'slide',
-        drawerPosition: 'left',
-        drawerStyle: { width: '75%' },
-        overlayColor: 'rgba(0,0,0,0.6)',
-        swipeEdgeWidth: 60,
-      }}
-    >
-      <Drawer.Screen name="App" component={AppTabs} />
-      <Drawer.Screen name="Configuracoes" component={ConfiguracoesScreen} />
-      <Drawer.Screen name="MeuLink" component={PlaceholderScreen} initialParams={{ titulo: 'Meu Link' }} />
-      <Drawer.Screen name="Cancelados" component={PlaceholderScreen} initialParams={{ titulo: 'Cancelados' }} />
-      <Drawer.Screen name="Recorrencias" component={PlaceholderScreen} initialParams={{ titulo: 'Minhas Recorrências' }} />
-      <Drawer.Screen name="Faturamento" component={PlaceholderScreen} initialParams={{ titulo: 'Faturamento' }} />
-    </Drawer.Navigator>
-  );
-}
-
 function AuthenticatedApp() {
   const { isBlocked, loading } = useSubscription();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const navigationRef = useRef(null);
+
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+
+  function handleDrawerNavigate(screen, titulo) {
+    if (!navigationRef.current) return;
+    if (screen === 'ClientesTab') {
+      navigationRef.current.navigate('Main', { screen: 'ClientesTab' });
+    } else {
+      navigationRef.current.navigate(screen, titulo ? { titulo } : undefined);
+    }
+  }
+
   if (loading) return null;
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {isBlocked
-        ? <Stack.Screen name="Paywall" component={PaywallScreen} />
-        : <Stack.Screen name="Authenticated" component={AppDrawer} />
-      }
-    </Stack.Navigator>
+    <DrawerContext.Provider value={{ openDrawer }}>
+      <Stack.Navigator ref={navigationRef} screenOptions={{ headerShown: false }}>
+        {isBlocked ? (
+          <Stack.Screen name="Paywall" component={PaywallScreen} />
+        ) : (
+          <>
+            <Stack.Screen name="Main" component={AppTabs} />
+            <Stack.Screen name="Configuracoes" component={ConfiguracoesScreen} />
+            <Stack.Screen name="MeuLink" component={PlaceholderScreen} initialParams={{ titulo: 'Meu Link' }} />
+            <Stack.Screen name="Cancelados" component={PlaceholderScreen} initialParams={{ titulo: 'Cancelados' }} />
+            <Stack.Screen name="Recorrencias" component={PlaceholderScreen} initialParams={{ titulo: 'Minhas Recorrências' }} />
+            <Stack.Screen name="Faturamento" component={PlaceholderScreen} initialParams={{ titulo: 'Faturamento' }} />
+          </>
+        )}
+      </Stack.Navigator>
+      <SideDrawer
+        visible={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onNavigate={handleDrawerNavigate}
+      />
+    </DrawerContext.Provider>
   );
 }
 
@@ -255,3 +252,33 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  drawerRoot: { flex: 1, flexDirection: 'row' },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  drawer: {
+    width: DRAWER_WIDTH,
+    height: '100%',
+    backgroundColor: colors.surface,
+    paddingTop: 64,
+    paddingHorizontal: 32,
+  },
+  drawerLogo: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: colors.primary,
+    letterSpacing: 4,
+    marginBottom: 32,
+    textAlign: 'center',
+  },
+  drawerSep: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 16,
+  },
+  drawerItem: { paddingVertical: 14 },
+  drawerItemText: { fontSize: 16, color: colors.text, fontWeight: '400' },
+});
