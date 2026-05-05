@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -93,7 +93,7 @@ function SideDrawer({ visible, onClose, onNavigate }) {
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         </Animated.View>
         <Animated.View style={[styles.drawer, { transform: [{ translateX }] }]}>
-          <Text style={styles.drawerLogo}>INBARBER</Text>
+          <Text style={styles.drawerLogo}>EasyBarber</Text>
           <View style={styles.drawerSep} />
           {DRAWER_ITEMS.map((item) => (
             <TouchableOpacity
@@ -189,19 +189,17 @@ function AppTabs() {
   );
 }
 
-function AuthenticatedApp() {
+function AuthenticatedApp({ navigation }) {
   const { isBlocked, loading } = useSubscription();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const navigationRef = useRef(null);
 
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
 
   function handleDrawerNavigate(screen, titulo) {
-    if (!navigationRef.current) return;
     if (screen === 'ClientesTab') {
-      navigationRef.current.navigate('Main', { screen: 'ClientesTab' });
+      navigation.navigate('Main', { screen: 'ClientesTab' });
     } else {
-      navigationRef.current.navigate(screen, titulo ? { titulo } : undefined);
+      navigation.navigate(screen, titulo ? { titulo } : undefined);
     }
   }
 
@@ -209,7 +207,7 @@ function AuthenticatedApp() {
 
   return (
     <DrawerContext.Provider value={{ openDrawer }}>
-      <Stack.Navigator ref={navigationRef} screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isBlocked ? (
           <Stack.Screen name="Paywall" component={PaywallScreen} />
         ) : (
