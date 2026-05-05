@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { colors } from '../theme/colors';
 import api from '../services/api';
 
-const BASE_URL = 'https://chat.inbarberapp.com/';
+const BASE_URL = 'https://chat.easybarber.com/';
 
 export default function MeuLinkScreen() {
   const navigation = useNavigation();
@@ -146,7 +146,7 @@ export default function MeuLinkScreen() {
                 </Text>
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setEditando(!editando)}>
+            <TouchableOpacity onPress={editando ? () => setEditando(false) : () => navigation.navigate('ConfigurarLink')}>
               <Text style={styles.configurarLink}>{editando ? 'Cancelar' : 'Configurar link'}</Text>
             </TouchableOpacity>
           </View>

@@ -21,6 +21,7 @@ import NovoAgendamentoScreen from '../screens/NovoAgendamentoScreen';
 import ClientesScreen from '../screens/ClientesScreen';
 import ConfiguracoesScreen from '../screens/ConfiguracoesScreen';
 import MeuLinkScreen from '../screens/MeuLinkScreen';
+import ConfigurarLinkScreen from '../screens/ConfigurarLinkScreen';
 import PlaceholderScreen from '../screens/PlaceholderScreen';
 
 const Stack = createNativeStackNavigator();
@@ -216,6 +217,7 @@ function AuthenticatedApp({ navigation }) {
             <Stack.Screen name="Main" component={AppTabs} />
             <Stack.Screen name="Configuracoes" component={ConfiguracoesScreen} />
             <Stack.Screen name="MeuLink" component={MeuLinkScreen} />
+            <Stack.Screen name="ConfigurarLink" component={ConfigurarLinkScreen} />
             <Stack.Screen name="Cancelados" component={PlaceholderScreen} initialParams={{ titulo: 'Cancelados' }} />
             <Stack.Screen name="Recorrencias" component={PlaceholderScreen} initialParams={{ titulo: 'Minhas Recorrências' }} />
             <Stack.Screen name="Faturamento" component={PlaceholderScreen} initialParams={{ titulo: 'Faturamento' }} />
