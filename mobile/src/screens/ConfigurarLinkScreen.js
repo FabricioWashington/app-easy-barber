@@ -175,6 +175,8 @@ export default function ConfigurarLinkScreen() {
           descricao="Desativando essa função você estará desligando seu link de agendamento."
         />
 
+        {!online ? null : <>
+
         <Text style={styles.sectionLabel}>LINK PERSONALIZADO</Text>
         <View style={styles.linkInputRow}>
           <Text style={styles.baseUrl}>{BASE_URL}</Text>
@@ -254,6 +256,8 @@ export default function ConfigurarLinkScreen() {
         <Text style={styles.hint}>O texto adicionado aparecerá para o cliente após a confirmação do agendamento.</Text>
 
         <View style={{ height: 100 }} />
+
+        </>}
       </ScrollView>
 
       <TouchableOpacity style={styles.saveBtn} onPress={salvar} disabled={saving}>
