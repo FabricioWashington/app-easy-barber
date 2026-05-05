@@ -42,7 +42,7 @@ const navTheme = {
 };
 
 const DRAWER_ITEMS = [
-  { label: 'Meu link', screen: 'MeuLink', titulo: 'Meu Link' },
+  { label: 'Meu link', screen: 'ConfigurarLink' },
   { label: 'Clientes', screen: 'ClientesTab' },
   { label: 'Cancelados', screen: 'Cancelados', titulo: 'Cancelados' },
   { label: 'Minhas recorrências', screen: 'Recorrencias', titulo: 'Minhas Recorrências' },
