@@ -1,32 +1,82 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, StatusBar,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { useAuth } from '../hooks/useAuth';
 import { useAgenda } from '../hooks/useAgenda';
 import { useSubscription } from '../hooks/useSubscription';
 import AgendaBloco from '../components/AgendaBloco';
+import BlocoFechado from '../components/BlocoFechado';
 import { colors } from '../theme/colors';
 import { formatDate, addDays, toDateParam } from '../utils/dateHelpers';
 import { updateAgendamento } from '../services/agendamentoService';
+import { getHorarios } from '../services/barbeiroService';
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function buildTimeline(agendamentos, horarioDia) {
+  const items = agendamentos.map((ag) => ({ type: 'agendamento', ...ag, _sortKey: ag.inicio }));
+
+  if (horarioDia?.almoco_inicio && horarioDia?.almoco_fim) {
+    items.push({
+      type: 'horario_fechado',
+      id: 'almoco',
+      inicio: horarioDia.almoco_inicio.slice(0, 5),
+      fim: horarioDia.almoco_fim.slice(0, 5),
+      _sortKey: `1970-01-01T${horarioDia.almoco_inicio.slice(0, 5)}:00`,
+    });
+  }
+
+  items.sort((a, b) => (a._sortKey < b._sortKey ? -1 : 1));
+  return items;
+}
 
 export default function AgendaScreen() {
   const { user } = useAuth();
   const { agendamentos, loading, selectedDate, refresh, changeDate } = useAgenda();
   const { subscription } = useSubscription();
   const navigation = useNavigation();
+  const [horarios, setHorarios] = useState([]);
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    refresh();
+    getHorarios().then(setHorarios).catch(() => {});
+  }, []);
 
   const diasRestantes = subscription?.diasRestantes || 0;
   const showTrialBanner = subscription?.status === 'trial' && diasRestantes <= 7 && !subscription?.expirado;
 
   const diasSemana = Array.from({ length: 7 }, (_, i) => addDays(selectedDate, i - 3));
+
+  const horarioDia = horarios.find((h) => h.dia_semana === selectedDate.getDay()) || null;
+  const timeline = buildTimeline(agendamentos, horarioDia);
+
+  function renderItem({ item }) {
+    if (item.type === 'horario_fechado') {
+      return (
+        <BlocoFechado
+          inicio={item.inicio}
+          fim={item.fim}
+          onEditPress={() => navigation.navigate('Configuracoes')}
+        />
+      );
+    }
+    return (
+      <AgendaBloco
+        agendamento={item}
+        isAdmin={user?.perfil === 'ADMIN'}
+        onPress={async (ag) => {
+          if (ag.status === 'AGENDADO') {
+            await updateAgendamento(ag.id, { status: 'CONFIRMADO' });
+            refresh();
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -44,9 +94,12 @@ export default function AgendaScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.headerTitle}>Agenda</Text>
-          <View style={styles.headerLogoMark}>
-            <Ionicons name="cut-outline" size={16} color={colors.primary} />
-          </View>
+          <TouchableOpacity
+            style={styles.menuBtn}
+            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+          >
+            <Ionicons name="menu-outline" size={26} color={colors.primary} />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.dateSelectorRow}>
@@ -88,23 +141,12 @@ export default function AgendaScreen() {
         </View>
       ) : (
         <FlatList
-          data={agendamentos}
-          keyExtractor={(item) => item.id}
+          data={timeline}
+          keyExtractor={(item) => item.id?.toString() || item.type + item.inicio}
           refreshControl={
             <RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={colors.primary} />
           }
-          renderItem={({ item }) => (
-            <AgendaBloco
-              agendamento={item}
-              isAdmin={user?.perfil === 'ADMIN'}
-              onPress={async (ag) => {
-                if (ag.status === 'AGENDADO') {
-                  await updateAgendamento(ag.id, { status: 'CONFIRMADO' });
-                  refresh();
-                }
-              }}
-            />
-          )}
+          renderItem={renderItem}
           ListEmptyComponent={
             <View style={styles.emptyArea}>
               <Ionicons name="calendar-outline" size={40} color={colors.textSubtle} style={{ marginBottom: 12 }} />
@@ -157,15 +199,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   headerTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: 1 },
-  headerLogoMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  menuBtn: {
+    width: 32, height: 32,
+    alignItems: 'center', justifyContent: 'center',
   },
 
   dateSelectorRow: {
