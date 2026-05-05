@@ -26,4 +26,8 @@ router.patch('/barbeiros/:id/horarios', c.setHorariosProfissionalController);
 router.get('/barbeiros/:id/servicos', c.getServicosProfissionalController);
 router.patch('/barbeiros/:id/servicos', c.setServicosProfissionalController);
 
+router.get('/clientes/banidos', c.getClientesBanidosController);
+router.patch('/clientes/:id/banir', c.banirClienteController);
+router.patch('/clientes/:id/desbanir', c.desbanirClienteController);
+
 module.exports = router;

@@ -220,6 +220,28 @@ async function getServicosProfissional(usuario_id) {
   return rows;
 }
 
+async function banirCliente(id, barbearia_id) {
+  await pool.query(
+    `UPDATE clientes SET banido=TRUE WHERE id=$1 AND barbearia_id=$2`,
+    [id, barbearia_id]
+  );
+}
+
+async function desbanirCliente(id, barbearia_id) {
+  await pool.query(
+    `UPDATE clientes SET banido=FALSE WHERE id=$1 AND barbearia_id=$2`,
+    [id, barbearia_id]
+  );
+}
+
+async function getClientesBanidos(barbearia_id) {
+  const { rows } = await pool.query(
+    `SELECT * FROM clientes WHERE barbearia_id=$1 AND banido=TRUE ORDER BY nome`,
+    [barbearia_id]
+  );
+  return rows;
+}
+
 module.exports = {
   getBarbeiros, getServicos, getServicoPorId,
   getClientes, criarCliente, getHistoricoCliente,
@@ -228,4 +250,5 @@ module.exports = {
   criarBarbeiro, atualizarBarbeiro, excluirBarbeiro,
   setHorariosProfissional, getHorariosProfissional,
   setServicosProfissional, getServicosProfissional,
+  banirCliente, desbanirCliente, getClientesBanidos,
 };

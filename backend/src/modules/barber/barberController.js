@@ -138,10 +138,32 @@ async function getServicosProfissionalController(req, res, next) {
   } catch (e) { next(e); }
 }
 
+async function banirClienteController(req, res, next) {
+  try {
+    await repo.banirCliente(req.params.id, req.user.barbearia_id);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+async function desbanirClienteController(req, res, next) {
+  try {
+    await repo.desbanirCliente(req.params.id, req.user.barbearia_id);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+async function getClientesBanidosController(req, res, next) {
+  try {
+    const clientes = await repo.getClientesBanidos(req.user.barbearia_id);
+    res.json(clientes);
+  } catch (e) { next(e); }
+}
+
 module.exports = {
   listBarbeiros, listServicos, listClientes, criarCliente, historicoCliente, listHorarios,
   criarServicoController, atualizarServicoController, excluirServicoController, reordenarServicosController,
   criarBarbeiroController, atualizarBarbeiroController, excluirBarbeiroController,
   setHorariosProfissionalController, getHorariosProfissionalController,
   setServicosProfissionalController, getServicosProfissionalController,
+  banirClienteController, desbanirClienteController, getClientesBanidosController,
 };

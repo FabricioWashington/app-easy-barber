@@ -1,0 +1,326 @@
+{
+  "info": {
+    "name": "Barbearia SaaS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Cadastro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"nome_barbearia\": \"Barbearia do João\",\n  \"email\": \"joao@email.com\",\n  \"senha\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seu@email.com\",\n  \"senha\": \"suasenha\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Barbeiros",
+      "item": [
+        {
+          "name": "Listar barbeiros",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/barbeiros",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Serviços",
+      "item": [
+        {
+          "name": "Listar serviços",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/servicos",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clientes",
+      "item": [
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/clientes",
+              "host": ["{{base_url}}"],
+              "path": ["clientes"],
+              "query": [
+                { "key": "busca", "value": "", "disabled": true }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Buscar cliente por nome",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/clientes?busca=João",
+              "host": ["{{base_url}}"],
+              "path": ["clientes"],
+              "query": [{ "key": "busca", "value": "João" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Criar cliente",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/clientes",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"telefone\": \"11999999999\",\n  \"observacao\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Histórico do cliente",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/clientes/UUID_DO_CLIENTE/historico",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Horários",
+      "item": [
+        {
+          "name": "Listar horários de funcionamento",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/horarios",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agenda",
+      "item": [
+        {
+          "name": "Agenda do dia",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/agenda?data=2026-05-01",
+              "host": ["{{base_url}}"],
+              "path": ["agenda"],
+              "query": [{ "key": "data", "value": "2026-05-01" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Slots disponíveis",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/agenda/slots?data=2026-05-01&barbeiro_id=UUID_BARBEIRO&servico_id=UUID_SERVICO",
+              "host": ["{{base_url}}"],
+              "path": ["agenda", "slots"],
+              "query": [
+                { "key": "data", "value": "2026-05-01" },
+                { "key": "barbeiro_id", "value": "UUID_BARBEIRO" },
+                { "key": "servico_id", "value": "UUID_SERVICO" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agendamentos",
+      "item": [
+        {
+          "name": "Criar agendamento",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/agendamentos",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"UUID_CLIENTE\",\n  \"barbeiro_id\": \"UUID_BARBEIRO\",\n  \"servico_id\": \"UUID_SERVICO\",\n  \"inicio\": \"2026-05-02T09:00:00.000Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Atualizar status do agendamento",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/agendamentos/UUID_AGENDAMENTO",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMADO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reagendar",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/agendamentos/UUID_AGENDAMENTO",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inicio\": \"2026-05-02T10:00:00.000Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancelar agendamento",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/agendamentos/UUID_AGENDAMENTO",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assinatura",
+      "item": [
+        {
+          "name": "Status da assinatura",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/subscription",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Pagar com PIX",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/subscription/pay",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"pix\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pagar com cartão",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/subscription/pay",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"creditcard\",\n  \"card\": {\n    \"number\": \"4111111111111111\",\n    \"name\": \"JOAO SILVA\",\n    \"cvv\": \"123\",\n    \"expiration\": \"12/2028\"\n  },\n  \"customer\": {\n    \"name\": \"João Silva\",\n    \"email\": \"joao@email.com\",\n    \"documentNumber\": \"12345678901\",\n    \"phone\": \"11999999999\",\n    \"address\": {\n      \"type\": \"BILLING\",\n      \"street\": \"Rua Exemplo\",\n      \"number\": \"123\",\n      \"neighborhood\": \"Centro\",\n      \"city\": \"São Paulo\",\n      \"state\": \"SP\",\n      \"zipCode\": \"01310100\",\n      \"country\": \"BR\"\n    }\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Pagar com boleto",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/subscription/pay",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"boleto\",\n  \"customer\": {\n    \"name\": \"João Silva\",\n    \"email\": \"joao@email.com\",\n    \"documentNumber\": \"12345678901\",\n    \"phone\": \"11999999999\",\n    \"address\": {\n      \"type\": \"BILLING\",\n      \"street\": \"Rua Exemplo\",\n      \"number\": \"123\",\n      \"neighborhood\": \"Centro\",\n      \"city\": \"São Paulo\",\n      \"state\": \"SP\",\n      \"zipCode\": \"01310100\",\n      \"country\": \"BR\"\n    }\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhook",
+      "item": [
+        {
+          "name": "Webhook Validapay (simular pagamento aprovado)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/webhooks/validapay",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment.success\",\n  \"chargeId\": \"UUID_CHARGE_ID\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
