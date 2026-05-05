@@ -152,10 +152,11 @@ async function atualizarBarbeiro(id, barbearia_id, campos) {
 }
 
 async function excluirBarbeiro(id, barbearia_id) {
-  await pool.query(
-    `UPDATE usuarios SET ativo=FALSE WHERE id=$1 AND barbearia_id=$2`,
+  const { rows } = await pool.query(
+    `UPDATE usuarios SET ativo=FALSE WHERE id=$1 AND barbearia_id=$2 AND ativo=TRUE RETURNING id`,
     [id, barbearia_id]
   );
+  return rows[0] || null;
 }
 
 async function setHorariosProfissional(usuario_id, barbearia_id, horarios) {

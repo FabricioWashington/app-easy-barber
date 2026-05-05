@@ -100,7 +100,8 @@ async function atualizarBarbeiroController(req, res, next) {
 async function excluirBarbeiroController(req, res, next) {
   try {
     if (req.user.perfil !== 'ADMIN') throw new AppError('Apenas admins podem excluir profissionais', 403);
-    await repo.excluirBarbeiro(req.params.id, req.user.barbearia_id);
+    const resultado = await repo.excluirBarbeiro(req.params.id, req.user.barbearia_id);
+    if (!resultado) throw new AppError('Profissional não encontrado', 404);
     res.status(204).send();
   } catch (e) { next(e); }
 }
