@@ -18,4 +18,12 @@ router.patch('/servicos/reordenar', c.reordenarServicosController);
 router.patch('/servicos/:id', c.atualizarServicoController);
 router.delete('/servicos/:id', c.excluirServicoController);
 
+router.post('/barbeiros', c.criarBarbeiroController);
+router.patch('/barbeiros/:id', c.atualizarBarbeiroController);
+router.delete('/barbeiros/:id', c.excluirBarbeiroController);
+router.get('/barbeiros/:id/horarios', c.getHorariosProfissionalController);
+router.patch('/barbeiros/:id/horarios', c.setHorariosProfissionalController);
+router.get('/barbeiros/:id/servicos', c.getServicosProfissionalController);
+router.patch('/barbeiros/:id/servicos', c.setServicosProfissionalController);
+
 module.exports = router;

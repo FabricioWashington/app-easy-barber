@@ -75,7 +75,72 @@ async function reordenarServicosController(req, res, next) {
   } catch (e) { next(e); }
 }
 
+async function criarBarbeiroController(req, res, next) {
+  try {
+    if (req.user.perfil !== 'ADMIN') throw new AppError('Apenas admins podem cadastrar profissionais', 403);
+    const { nome, telefone, email, comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente } = req.body;
+    if (!nome) throw new AppError('nome é obrigatório', 400);
+    const barbeiro = await repo.criarBarbeiro(req.user.barbearia_id, {
+      nome, telefone, email, comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente
+    });
+    res.status(201).json(barbeiro);
+  } catch (e) { next(e); }
+}
+
+async function atualizarBarbeiroController(req, res, next) {
+  try {
+    if (req.user.perfil !== 'ADMIN' && req.user.id !== req.params.id)
+      throw new AppError('Sem permissão', 403);
+    const barbeiro = await repo.atualizarBarbeiro(req.params.id, req.user.barbearia_id, req.body);
+    if (!barbeiro) throw new AppError('Profissional não encontrado', 404);
+    res.json(barbeiro);
+  } catch (e) { next(e); }
+}
+
+async function excluirBarbeiroController(req, res, next) {
+  try {
+    if (req.user.perfil !== 'ADMIN') throw new AppError('Apenas admins podem excluir profissionais', 403);
+    await repo.excluirBarbeiro(req.params.id, req.user.barbearia_id);
+    res.status(204).send();
+  } catch (e) { next(e); }
+}
+
+async function setHorariosProfissionalController(req, res, next) {
+  try {
+    const { horarios } = req.body;
+    if (!Array.isArray(horarios)) throw new AppError('horarios deve ser um array', 400);
+    await repo.setHorariosProfissional(req.params.id, req.user.barbearia_id, horarios);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+async function getHorariosProfissionalController(req, res, next) {
+  try {
+    const horarios = await repo.getHorariosProfissional(req.params.id);
+    res.json(horarios);
+  } catch (e) { next(e); }
+}
+
+async function setServicosProfissionalController(req, res, next) {
+  try {
+    const { servico_ids } = req.body;
+    if (!Array.isArray(servico_ids)) throw new AppError('servico_ids deve ser um array', 400);
+    await repo.setServicosProfissional(req.params.id, servico_ids);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+async function getServicosProfissionalController(req, res, next) {
+  try {
+    const servicos = await repo.getServicosProfissional(req.params.id);
+    res.json(servicos);
+  } catch (e) { next(e); }
+}
+
 module.exports = {
   listBarbeiros, listServicos, listClientes, criarCliente, historicoCliente, listHorarios,
   criarServicoController, atualizarServicoController, excluirServicoController, reordenarServicosController,
+  criarBarbeiroController, atualizarBarbeiroController, excluirBarbeiroController,
+  setHorariosProfissionalController, getHorariosProfissionalController,
+  setServicosProfissionalController, getServicosProfissionalController,
 };

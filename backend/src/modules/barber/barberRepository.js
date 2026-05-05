@@ -129,9 +129,102 @@ async function reordenarServicos(barbearia_id, ordens) {
   }
 }
 
+async function criarBarbeiro(barbearia_id, { nome, telefone, email, comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente }) {
+  const { rows } = await pool.query(
+    `INSERT INTO usuarios (id, barbearia_id, nome, telefone, email, perfil, ativo,
+       comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente)
+     VALUES (gen_random_uuid(),$1,$2,$3,$4,'BARBEIRO',TRUE,$5,$6,$7,$8) RETURNING *`,
+    [barbearia_id, nome, telefone, email, comissao_pct || 0,
+     is_lider || false, pode_apagar_agendamento || false, pode_ver_contato_cliente || false]
+  );
+  return rows[0];
+}
+
+async function atualizarBarbeiro(id, barbearia_id, campos) {
+  const { nome, telefone, comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente, foto_url } = campos;
+  const { rows } = await pool.query(
+    `UPDATE usuarios SET nome=$1, telefone=$2, comissao_pct=$3, is_lider=$4,
+       pode_apagar_agendamento=$5, pode_ver_contato_cliente=$6, foto_url=$7
+     WHERE id=$8 AND barbearia_id=$9 RETURNING *`,
+    [nome, telefone, comissao_pct, is_lider, pode_apagar_agendamento, pode_ver_contato_cliente, foto_url, id, barbearia_id]
+  );
+  return rows[0];
+}
+
+async function excluirBarbeiro(id, barbearia_id) {
+  await pool.query(
+    `UPDATE usuarios SET ativo=FALSE WHERE id=$1 AND barbearia_id=$2`,
+    [id, barbearia_id]
+  );
+}
+
+async function setHorariosProfissional(usuario_id, barbearia_id, horarios) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const h of horarios) {
+      await client.query(
+        `INSERT INTO horarios_profissional (usuario_id, barbearia_id, dia_semana, atendendo, abertura, fechamento, almoco_inicio, almoco_fim)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (usuario_id, dia_semana) DO UPDATE SET
+           atendendo=EXCLUDED.atendendo, abertura=EXCLUDED.abertura, fechamento=EXCLUDED.fechamento,
+           almoco_inicio=EXCLUDED.almoco_inicio, almoco_fim=EXCLUDED.almoco_fim`,
+        [usuario_id, barbearia_id, h.dia_semana, h.atendendo, h.abertura, h.fechamento, h.almoco_inicio, h.almoco_fim]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function getHorariosProfissional(usuario_id) {
+  const { rows } = await pool.query(
+    `SELECT * FROM horarios_profissional WHERE usuario_id=$1 ORDER BY dia_semana`,
+    [usuario_id]
+  );
+  return rows;
+}
+
+async function setServicosProfissional(usuario_id, servico_ids) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`DELETE FROM servicos_profissional WHERE usuario_id=$1`, [usuario_id]);
+    for (const servico_id of servico_ids) {
+      await client.query(
+        `INSERT INTO servicos_profissional (usuario_id, servico_id) VALUES ($1,$2)`,
+        [usuario_id, servico_id]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function getServicosProfissional(usuario_id) {
+  const { rows } = await pool.query(
+    `SELECT s.* FROM servicos s
+     JOIN servicos_profissional sp ON sp.servico_id = s.id
+     WHERE sp.usuario_id=$1`,
+    [usuario_id]
+  );
+  return rows;
+}
+
 module.exports = {
   getBarbeiros, getServicos, getServicoPorId,
   getClientes, criarCliente, getHistoricoCliente,
   getHorarios, getHorarioPorDia,
   criarServico, atualizarServico, excluirServico, reordenarServicos,
+  criarBarbeiro, atualizarBarbeiro, excluirBarbeiro,
+  setHorariosProfissional, getHorariosProfissional,
+  setServicosProfissional, getServicosProfissional,
 };
