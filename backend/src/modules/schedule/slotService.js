@@ -43,4 +43,35 @@ async function getSlots(barbearia_id, data, barbeiro_id, servico_id) {
   return slots;
 }
 
-module.exports = { getSlots };
+async function getSlotsPub(barbearia_id, data, barbeiro_id, duracao_total) {
+  const diaSemana = new Date(data + 'T12:00:00').getDay();
+  const horario = await getHorarioPorDia(barbearia_id, diaSemana);
+  if (!horario || !horario.abertura) return [];
+
+  const abertura = toMin(horario.abertura.slice(0, 5));
+  const fechamento = toMin(horario.fechamento.slice(0, 5));
+  const almocoIni = horario.almoco_inicio ? toMin(horario.almoco_inicio.slice(0, 5)) : null;
+  const almocoFim = horario.almoco_fim ? toMin(horario.almoco_fim.slice(0, 5)) : null;
+  const dur = duracao_total;
+  const agora = new Date();
+
+  const existentes = await getAgendamentosDoDia(barbearia_id, data, barbeiro_id);
+
+  const slots = [];
+  for (let ini = abertura; ini + dur <= fechamento; ini += dur) {
+    const fim = ini + dur;
+    if (almocoIni !== null && ini < almocoFim && fim > almocoIni) continue;
+
+    const dtIni = new Date(`${data}T${pad(Math.floor(ini / 60))}:${pad(ini % 60)}:00`);
+    const dtFim = new Date(`${data}T${pad(Math.floor(fim / 60))}:${pad(fim % 60)}:00`);
+
+    if (dtIni < agora) continue;
+
+    const conflito = existentes.some(ag => dtIni < new Date(ag.fim) && dtFim > new Date(ag.inicio));
+    if (!conflito) slots.push({ inicio: dtIni.toISOString(), fim: dtFim.toISOString() });
+  }
+
+  return slots;
+}
+
+module.exports = { getSlots, getSlotsPub };
