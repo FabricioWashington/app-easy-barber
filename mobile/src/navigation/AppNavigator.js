@@ -23,6 +23,9 @@ import ConfiguracoesScreen from '../screens/ConfiguracoesScreen';
 import MeuLinkScreen from '../screens/MeuLinkScreen';
 import ConfigurarLinkScreen from '../screens/ConfigurarLinkScreen';
 import PlaceholderScreen from '../screens/PlaceholderScreen';
+import ServicosScreen from '../screens/ServicosScreen';
+import ProdutosScreen from '../screens/ProdutosScreen';
+import ClientesBanidosScreen from '../screens/ClientesBanidosScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -43,7 +46,10 @@ const navTheme = {
 
 const DRAWER_ITEMS = [
   { label: 'Meu link', screen: 'ConfigurarLink' },
+  { label: 'Serviços', screen: 'Servicos' },
+  { label: 'Produtos', screen: 'Produtos' },
   { label: 'Clientes', screen: 'ClientesTab' },
+  { label: 'Clientes banidos', screen: 'ClientesBanidos' },
   { label: 'Cancelados', screen: 'Cancelados', titulo: 'Cancelados' },
   { label: 'Minhas recorrências', screen: 'Recorrencias', titulo: 'Minhas Recorrências' },
   { label: 'Faturamento', screen: 'Faturamento', titulo: 'Faturamento' },
@@ -218,6 +224,9 @@ function AuthenticatedApp({ navigation }) {
             <Stack.Screen name="Configuracoes" component={ConfiguracoesScreen} />
             <Stack.Screen name="MeuLink" component={MeuLinkScreen} />
             <Stack.Screen name="ConfigurarLink" component={ConfigurarLinkScreen} />
+            <Stack.Screen name="Servicos" component={ServicosScreen} />
+            <Stack.Screen name="Produtos" component={ProdutosScreen} />
+            <Stack.Screen name="ClientesBanidos" component={ClientesBanidosScreen} />
             <Stack.Screen name="Cancelados" component={PlaceholderScreen} initialParams={{ titulo: 'Cancelados' }} />
             <Stack.Screen name="Recorrencias" component={PlaceholderScreen} initialParams={{ titulo: 'Minhas Recorrências' }} />
             <Stack.Screen name="Faturamento" component={PlaceholderScreen} initialParams={{ titulo: 'Faturamento' }} />
