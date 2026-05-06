@@ -101,9 +101,12 @@ SAUDACAO
   → MEUS_AGENDAMENTOS (lista de agendamentos futuros com cancelar)
 ```
 
-**Regra do passo BARBEIRO:** após selecionar serviço(s), o sistema chama `GET /p/:slug/barbeiros?servico_id=` com todos os serviços selecionados. Se retornar apenas 1 profissional, pula direto para SLOT com esse barbeiro já fixado. Se retornar 2+, mostra o passo de seleção de profissional.
+**Regra do passo BARBEIRO:** após selecionar serviço(s), o sistema chama `GET /p/:slug/barbeiros?servico_id[]=...` com todos os serviços selecionados.
+- 0 profissionais → exibe balão de erro "Ops... No momento não temos nenhum profissional para essa combinação de serviços" e retorna ao passo SERVICO sem mostrar seleção de barbeiro.
+- 1 profissional → pula direto para SLOT com esse barbeiro fixado. O passo BARBEIRO **nunca é exibido**.
+- 2+ profissionais → exibe o passo BARBEIRO para o cliente escolher.
 
-**Múltiplos serviços:** quando o cliente seleciona mais de um serviço, a duração total é somada. O backend busca profissionais que executam **todos** os serviços selecionados. Se nenhum profissional executar todos, exibe mensagem "Ops... No momento não temos nenhum profissional para essa combinação de serviços" e retorna ao passo SERVICO.
+**Múltiplos serviços:** a duração total para o slot é a soma das durações de todos os serviços selecionados. O backend busca profissionais que executam **todos** os serviços selecionados via `servicos_profissional`.
 
 ### Componentes
 
