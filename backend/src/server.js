@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const { rateLimiter } = require('./middlewares/rateLimiter');
 const pool = require('./utils/db');
 
@@ -15,6 +16,7 @@ const configuracoesRoutes = require('./modules/configuracoes/configuracoesRoutes
 const linkRoutes = require('./modules/link/linkRoutes');
 const faturamentoRoutes = require('./modules/faturamento/faturamentoRoutes');
 const contaRoutes = require('./modules/conta/contaRoutes');
+const publicRoutes = require('./modules/public/publicRoutes');
 
 const app = express();
 
@@ -33,6 +35,15 @@ app.use('/configuracoes', configuracoesRoutes);
 app.use('/link', linkRoutes);
 app.use('/faturamento', faturamentoRoutes);
 app.use('/conta', contaRoutes);
+
+app.use('/p', publicRoutes);
+
+// Servir chatbot web
+const chatDir = path.join(__dirname, '../public/chat');
+app.use('/chat', require('express').static(chatDir));
+app.get('/chat/:slug', (req, res) => {
+  res.sendFile(path.join(chatDir, 'index.html'));
+});
 
 app.use((err, req, res, next) => {
   const status = err.statusCode || 500;
